@@ -1,0 +1,6 @@
+{
+  "name": "Grand Raffle Race",
+  "description": "Interactive sports stadium running race raffle application with Excel/CSV participant import, animated runners, slow-motion photo finish, and winner history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

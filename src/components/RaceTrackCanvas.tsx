@@ -469,6 +469,23 @@ export function RaceTrackCanvas({
       // 2. Grandstand Tiers & Animated Spectators
       const standY = stadiumTopH * 0.34;
       const standH = stadiumTopH - standY;
+
+      // ABELLA GYM Arena Marquee Sign centered above grandstands
+      ctx.save();
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.roundRect(WORLD_WIDTH / 2 - 155, Math.max(8, standY - 38), 310, 32, 4);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 20px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('ABELLA GYM', WORLD_WIDTH / 2, Math.max(8, standY - 38) + 16);
+      ctx.restore();
+
       ctx.fillStyle = '#162036';
       ctx.fillRect(0, standY, WORLD_WIDTH, standH);
 
@@ -517,7 +534,7 @@ export function RaceTrackCanvas({
       ctx.textBaseline = 'middle';
       for (let bx = 220; bx < WORLD_WIDTH; bx += 450) {
         ctx.fillText(
-          'GRAND RAFFLE RACE  ·  LIVE STADIUM ARENA  ·  PHOTO FINISH TRACK',
+          'UCMETC RAFFLE 2026  ·  ABELLA GYM  ·  PHOTO FINISH TRACK',
           bx,
           stadiumTopH - 12
         );

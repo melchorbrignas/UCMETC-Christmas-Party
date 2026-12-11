@@ -377,7 +377,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `grand-raffle-backup-round-${roundNumber}.json`;
+    a.download = `ucmetc-raffle-2026-backup-round-${roundNumber}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -409,7 +409,7 @@ export default function App() {
           onClick={() => setActiveView('RACE')}
           className="font-display text-2xl sm:text-[26px] font-extrabold tracking-wider text-white uppercase whitespace-nowrap shrink-0 cursor-pointer hover:text-amber-400 transition-colors"
         >
-          GRAND RAFFLE RACE
+          UCMETC RAFFLE 2026
         </button>
 
         {/* Zone 2: Clean Single-Line Navigation */}

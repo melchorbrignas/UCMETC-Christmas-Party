@@ -82,7 +82,7 @@ function triggerDownload(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function exportWinnersToCsv(winners: WinnerRecord[], filename = 'grand-raffle-winners.csv') {
+export function exportWinnersToCsv(winners: WinnerRecord[], filename = 'ucmetc-raffle-2026-winners.csv') {
   const headers = ['Round', 'Winner Name', 'Date & Time', 'Eligible Participants'];
   const escapeCsv = (val: string | number) => {
     const str = String(val);
@@ -108,7 +108,7 @@ export function exportWinnersToCsv(winners: WinnerRecord[], filename = 'grand-ra
 
 export function exportWinnersToExcel(
   winners: WinnerRecord[],
-  filename = 'grand-raffle-winners.xlsx'
+  filename = 'ucmetc-raffle-2026-winners.xlsx'
 ) {
   const data = winners.map((w) => ({
     Round: w.round,
@@ -204,7 +204,7 @@ export function downloadWinnerCertificatePng(winner: WinnerRecord) {
   ctx.fillStyle = '#F59E0B';
   ctx.font = '700 42px "Barlow Condensed", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`GRAND RAFFLE RACE  ·  ROUND ${winner.round} OFFICIAL WINNER`, 960, 165);
+  ctx.fillText(`UCMETC RAFFLE 2026  ·  ABELLA GYM  ·  ROUND ${winner.round} OFFICIAL WINNER`, 960, 165);
 
   // Winner Name
   ctx.fillStyle = '#FFFFFF';
@@ -290,7 +290,7 @@ export function downloadWinnerCertificatePng(winner: WinnerRecord) {
     if (blob) {
       triggerDownload(
         blob,
-        `grand-raffle-round-${winner.round}-${winner.participantName
+        `ucmetc-raffle-2026-round-${winner.round}-${winner.participantName
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')}.png`
       );

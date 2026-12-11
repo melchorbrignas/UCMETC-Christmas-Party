@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Participant, RaceStatus } from '../types/raffle';
+import { stadiumAudio } from '../utils/audio';
 import { drawRunner } from '../utils/drawRunner';
 
 interface RaceTrackCanvasProps {
@@ -239,6 +240,17 @@ export function RaceTrackCanvas({
           if (now - sim.lastReportTime > 60) {
             sim.lastReportTime = now;
             callbacksRef.current.onElapsedChange?.(sim.elapsed);
+            let maxProg = 0;
+            for (let k = 0; k < sim.runners.length; k++) {
+              if (sim.runners[k].progress > maxProg) {
+                maxProg = sim.runners[k].progress;
+              }
+            }
+            stadiumAudio.updateRaceTelemetry(
+              maxProg,
+              sim.slowMoActive,
+              sim.runners.length
+            );
           }
         } else if (isFinished) {
           sim.tapeBreakTime += rawDt;

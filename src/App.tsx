@@ -112,6 +112,17 @@ export default function App() {
   );
   const trackParticipants = raceRosterSnapshot ?? eligibleParticipants;
 
+  useEffect(() => {
+    if (raceStatus === 'RACING' && settings.soundEnabled) {
+      stadiumAudio.startRaceAmbience(trackParticipants.length);
+    } else {
+      stadiumAudio.stopRaceAmbience();
+    }
+    return () => {
+      stadiumAudio.stopRaceAmbience();
+    };
+  }, [raceStatus, settings.soundEnabled, trackParticipants.length]);
+
   const isRaceLocked =
     raceStatus === 'COUNTDOWN' ||
     raceStatus === 'RACING' ||

@@ -18,6 +18,9 @@ export const DEFAULT_SETTINGS: RaffleSettings = {
   removePreviousWinners: true,
   soundEnabled: true,
   raceDurationSeconds: 11,
+  eligibleFromRound: 1,
+  manuallyExcludedIds: [],
+  manuallyIncludedIds: [],
 };
 
 const SAMPLE_NAMES = [

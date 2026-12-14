@@ -30,6 +30,9 @@ export interface RaffleSettings {
   removePreviousWinners: boolean;
   soundEnabled: boolean;
   raceDurationSeconds: number;
+  eligibleFromRound: number;
+  manuallyExcludedIds: string[];
+  manuallyIncludedIds: string[];
 }
 
 export type RaceStatus =

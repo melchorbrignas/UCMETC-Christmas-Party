@@ -9,6 +9,7 @@ import {
   Search,
   Trash2,
   Upload,
+  UserCheck,
   X,
 } from 'lucide-react';
 import type { Participant, RaffleSettings } from '../types/raffle';
@@ -26,6 +27,8 @@ interface ParticipantManagerProps {
   onClearAllParticipants: () => void;
   onLoadSampleRoster: () => void;
   onTogglePreventDuplicates: () => void;
+  onAllowAllEligible: () => void;
+  onToggleParticipantEligibility: (id: string) => void;
   onExportBackup: () => void;
   onImportBackup: (file: File) => Promise<void>;
 }
@@ -42,6 +45,8 @@ export function ParticipantManager({
   onClearAllParticipants,
   onLoadSampleRoster,
   onTogglePreventDuplicates,
+  onAllowAllEligible,
+  onToggleParticipantEligibility,
   onExportBackup,
   onImportBackup,
 }: ParticipantManagerProps) {
@@ -166,6 +171,8 @@ export function ParticipantManager({
   const filtered = participants.filter((p) =>
     p.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
   );
+
+  const ineligibleCount = Math.max(0, participants.length - eligibleIds.size);
 
   return (
     <div className="flex flex-col gap-6 h-full min-h-0 max-w-6xl w-full mx-auto">
@@ -344,6 +351,24 @@ export function ParticipantManager({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            disabled={isRaceLocked || ineligibleCount === 0}
+            onClick={() => {
+              onAllowAllEligible();
+              notify(
+                'success',
+                `Made all ${ineligibleCount} ineligible participant${
+                  ineligibleCount === 1 ? '' : 's'
+                } eligible for the next race.`
+              );
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-300 bg-emerald-950/50 border border-emerald-500/35 rounded-md hover:bg-emerald-900/50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <UserCheck className="w-3.5 h-3.5" />
+            Allow All Eligible{ineligibleCount > 0 ? ` (${ineligibleCount})` : ''}
+          </button>
+
+          <button
+            type="button"
             disabled={isRaceLocked}
             onClick={() => {
               onLoadSampleRoster();
@@ -400,8 +425,8 @@ export function ParticipantManager({
               <tr>
                 <th className="py-3 px-4 w-20">Bib</th>
                 <th className="py-3 px-4">Participant Name</th>
-                <th className="py-3 px-4 w-48">Race Status</th>
-                <th className="py-3 px-4 w-32 text-right">Actions</th>
+                <th className="py-3 px-4 w-72">Race Status</th>
+                <th className="py-3 px-4 w-28 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5 text-sm">
@@ -470,15 +495,29 @@ export function ParticipantManager({
                         )}
                       </td>
                       <td className="py-2.5 px-4 text-xs">
-                        {isEligible ? (
-                          <span className="text-emerald-400 font-medium">
-                            Eligible{hasWon ? ' · Previous winner' : ''}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">
-                            Excluded · Previous winner
-                          </span>
-                        )}
+                        <div className="flex items-center justify-between gap-2">
+                          {isEligible ? (
+                            <span className="text-emerald-400 font-medium">
+                              Eligible{hasWon ? ' · Previous winner' : ''}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">
+                              Not Eligible{hasWon ? ' · Previous winner' : ''}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            disabled={isRaceLocked}
+                            onClick={() => onToggleParticipantEligibility(p.id)}
+                            className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors whitespace-nowrap cursor-pointer disabled:opacity-35 ${
+                              isEligible
+                                ? 'border-white/15 text-slate-400 hover:text-white hover:border-white/30'
+                                : 'border-emerald-500/40 text-emerald-300 bg-emerald-950/40 hover:bg-emerald-900/50'
+                            }`}
+                          >
+                            {isEligible ? 'Exclude' : 'Make Eligible'}
+                          </button>
+                        </div>
                       </td>
                       <td className="py-2.5 px-4 text-right">
                         <div className="inline-flex items-center justify-end gap-1">

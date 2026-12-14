@@ -882,7 +882,7 @@ export function RaceTrackCanvas({
         ctx.fillStyle = '#94A3B8';
         ctx.font = '500 14px "Plus Jakarta Sans", sans-serif';
         ctx.fillText(
-          'Add participants or disable "Remove Previous Winners" to race.',
+          'Add participants or click "Allow All Eligible" to race.',
           viewW / 2,
           viewH / 2 + 18
         );

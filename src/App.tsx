@@ -5,6 +5,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  UserCheck,
   Users,
   Volume2,
   VolumeX,
@@ -96,14 +97,47 @@ export default function App() {
     [winners]
   );
 
+  const latestWinRoundByParticipant = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const w of winners) {
+      const prevRound = map.get(w.participantId) ?? 0;
+      if (w.round > prevRound) {
+        map.set(w.participantId, w.round);
+      }
+    }
+    return map;
+  }, [winners]);
+
   const eligibleParticipants = useMemo(() => {
-    if (!settings.removePreviousWinners) return participants;
-    return participants.filter((p) => !previousWinnerIds.has(p.id));
-  }, [participants, previousWinnerIds, settings.removePreviousWinners]);
+    const excludedSet = new Set(settings.manuallyExcludedIds ?? []);
+    const includedSet = new Set(settings.manuallyIncludedIds ?? []);
+    const eligibleFrom = settings.eligibleFromRound ?? 1;
+
+    return participants.filter((p) => {
+      if (excludedSet.has(p.id)) return false;
+      if (!settings.removePreviousWinners) return true;
+      const lastWinRound = latestWinRoundByParticipant.get(p.id);
+      if (lastWinRound === undefined) return true;
+      if (lastWinRound < eligibleFrom) return true;
+      return includedSet.has(p.id);
+    });
+  }, [
+    latestWinRoundByParticipant,
+    participants,
+    settings.eligibleFromRound,
+    settings.manuallyExcludedIds,
+    settings.manuallyIncludedIds,
+    settings.removePreviousWinners,
+  ]);
 
   const eligibleIds = useMemo(
     () => new Set(eligibleParticipants.map((p) => p.id)),
     [eligibleParticipants]
+  );
+
+  const ineligibleCount = Math.max(
+    0,
+    participants.length - eligibleParticipants.length
   );
 
   // Keep track runners stable during an active/finished race until reset
@@ -228,6 +262,12 @@ export default function App() {
 
     setWinners((prev) => [record, ...prev]);
     setRoundNumber((r) => r + 1);
+    setSettings((prev) => ({
+      ...prev,
+      manuallyIncludedIds: (prev.manuallyIncludedIds ?? []).filter(
+        (id) => id !== winner.id
+      ),
+    }));
 
     modalTimerRef.current = window.setTimeout(() => {
       setActiveWinnerModal(record);
@@ -258,6 +298,52 @@ export default function App() {
       removePreviousWinners: !prev.removePreviousWinners,
     }));
   }, [isRaceLocked]);
+
+  const handleAllowAllEligible = useCallback(() => {
+    if (isRaceLocked) return;
+    setSettings((prev) => ({
+      ...prev,
+      eligibleFromRound: roundNumber,
+      manuallyExcludedIds: [],
+      manuallyIncludedIds: [],
+    }));
+    if (raceStatus === 'FINISHED') {
+      setRaceRosterSnapshot(null);
+      setRaceStatus('IDLE');
+      setResetVersion((v) => v + 1);
+    }
+    stadiumAudio.playUiTick();
+  }, [isRaceLocked, raceStatus, roundNumber]);
+
+  const handleToggleParticipantEligibility = useCallback(
+    (id: string) => {
+      if (isRaceLocked) return;
+      const currentlyEligible = eligibleIds.has(id);
+      setSettings((prev) => {
+        const excluded = new Set(prev.manuallyExcludedIds ?? []);
+        const included = new Set(prev.manuallyIncludedIds ?? []);
+        if (currentlyEligible) {
+          excluded.add(id);
+          included.delete(id);
+        } else {
+          excluded.delete(id);
+          included.add(id);
+        }
+        return {
+          ...prev,
+          manuallyExcludedIds: Array.from(excluded),
+          manuallyIncludedIds: Array.from(included),
+        };
+      });
+      if (raceStatus === 'FINISHED') {
+        setRaceRosterSnapshot(null);
+        setRaceStatus('IDLE');
+        setResetVersion((v) => v + 1);
+      }
+      stadiumAudio.playUiTick();
+    },
+    [eligibleIds, isRaceLocked, raceStatus]
+  );
 
   // Keyboard shortcuts for smooth live event operation
   useEffect(() => {
@@ -512,6 +598,8 @@ export default function App() {
                   preventDuplicates: !prev.preventDuplicates,
                 }))
               }
+              onAllowAllEligible={handleAllowAllEligible}
+              onToggleParticipantEligibility={handleToggleParticipantEligibility}
               onExportBackup={handleExportBackup}
               onImportBackup={handleImportBackup}
             />
@@ -604,6 +692,18 @@ export default function App() {
             />
             <span>REMOVE PREVIOUS WINNERS</span>
           </label>
+
+          {ineligibleCount > 0 && (
+            <button
+              type="button"
+              disabled={isRaceLocked}
+              onClick={handleAllowAllEligible}
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-emerald-950/60 hover:bg-emerald-900/60 disabled:opacity-40 border border-emerald-500/40 text-emerald-300 font-semibold text-xs sm:text-sm rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <UserCheck className="w-4 h-4" />
+              ALLOW ALL ELIGIBLE ({ineligibleCount})
+            </button>
+          )}
 
           <button
             type="button"

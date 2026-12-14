@@ -128,11 +128,21 @@ export function exportWinnersToExcel(
   triggerDownload(blob, filename);
 }
 
+function loadArenaLogoImage(): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = '/assets/aistudio/UC_LOGO_c23bcfcc.png';
+  });
+}
+
 /**
  * Draws an offline 1920x1080 Broadcast Photo-Finish Winner Certificate PNG
  * and triggers a browser download.
  */
-export function downloadWinnerCertificatePng(winner: WinnerRecord) {
+export async function downloadWinnerCertificatePng(winner: WinnerRecord) {
+  const logoImg = await loadArenaLogoImage();
   const canvas = document.createElement('canvas');
   canvas.width = 1920;
   canvas.height = 1080;
@@ -199,6 +209,33 @@ export function downloadWinnerCertificatePng(winner: WinnerRecord) {
   ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
   ctx.lineWidth = 6;
   ctx.strokeRect(48, 48, 1824, 984);
+
+  // University of Cebu Arena Logo plaque (top-left inside frame)
+  if (logoImg && logoImg.naturalWidth > 0) {
+    const plaqueX = 96;
+    const plaqueY = 92;
+    const plaqueW = 190;
+    const plaqueH = 114;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.roundRect(plaqueX, plaqueY, plaqueW, plaqueH, 10);
+    ctx.fill();
+
+    const pad = 12;
+    const scale = Math.min(
+      (plaqueW - pad * 2) / logoImg.naturalWidth,
+      (plaqueH - pad * 2) / logoImg.naturalHeight
+    );
+    const dw = logoImg.naturalWidth * scale;
+    const dh = logoImg.naturalHeight * scale;
+    ctx.drawImage(
+      logoImg,
+      plaqueX + (plaqueW - dw) / 2,
+      plaqueY + (plaqueH - dh) / 2,
+      dw,
+      dh
+    );
+  }
 
   // Header
   ctx.fillStyle = '#F59E0B';

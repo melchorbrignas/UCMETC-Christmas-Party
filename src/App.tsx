@@ -51,7 +51,6 @@ export default function App() {
 
   const [activeView, setActiveView] = useState<AppView>('RACE');
   const [raceStatus, setRaceStatus] = useState<RaceStatus>('IDLE');
-  const [countdownText, setCountdownText] = useState<string | null>(null);
   const [lockedWinnerId, setLockedWinnerId] = useState<string | null>(null);
   const [activeWinnerModal, setActiveWinnerModal] =
     useState<WinnerRecord | null>(null);
@@ -60,7 +59,6 @@ export default function App() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   const rootContainerRef = useRef<HTMLDivElement | null>(null);
-  const countdownTimersRef = useRef<number[]>([]);
   const modalTimerRef = useRef<number | null>(null);
   const activeRoundRef = useRef<number>(roundNumber);
   const eligibleSnapshotCountRef = useRef<number>(0);
@@ -158,15 +156,10 @@ export default function App() {
   }, [raceStatus, settings.soundEnabled, trackParticipants.length]);
 
   const isRaceLocked =
-    raceStatus === 'COUNTDOWN' ||
     raceStatus === 'RACING' ||
     raceStatus === 'PAUSED';
 
   const clearScheduledTimers = useCallback(() => {
-    for (const id of countdownTimersRef.current) {
-      window.clearTimeout(id);
-    }
-    countdownTimersRef.current = [];
     if (modalTimerRef.current !== null) {
       window.clearTimeout(modalTimerRef.current);
       modalTimerRef.current = null;
@@ -185,7 +178,7 @@ export default function App() {
     setActiveWinnerModal(null);
     clearScheduledTimers();
 
-    // FAIRNESS: Cryptographically select the winner BEFORE race & countdown begin
+    // FAIRNESS: Cryptographically select the winner BEFORE race begins
     const chosenWinner = pickFairWinner(eligibleParticipants);
     if (!chosenWinner) return;
 
@@ -195,30 +188,8 @@ export default function App() {
     activeRoundRef.current = roundNumber;
     setLockedWinnerId(chosenWinner.id);
     setResetVersion((v) => v + 1);
-    setRaceStatus('COUNTDOWN');
-
-    // 3, 2, 1, GO! sequence
-    setCountdownText('3');
-    stadiumAudio.playCountdownBeep(3);
-
-    countdownTimersRef.current.push(
-      window.setTimeout(() => {
-        setCountdownText('2');
-        stadiumAudio.playCountdownBeep(2);
-      }, 850),
-      window.setTimeout(() => {
-        setCountdownText('1');
-        stadiumAudio.playCountdownBeep(1);
-      }, 1700),
-      window.setTimeout(() => {
-        setCountdownText('GO!');
-        stadiumAudio.playStartPistol();
-        setRaceStatus('RACING');
-      }, 2550),
-      window.setTimeout(() => {
-        setCountdownText(null);
-      }, 3150)
-    );
+    stadiumAudio.playStartPistol();
+    setRaceStatus('RACING');
   }, [clearScheduledTimers, eligibleParticipants, isRaceLocked, roundNumber]);
 
   const handlePauseOrResume = useCallback(() => {
@@ -233,7 +204,6 @@ export default function App() {
 
   const handleResetRace = useCallback(() => {
     clearScheduledTimers();
-    setCountdownText(null);
     setLockedWinnerId(null);
     setRaceRosterSnapshot(null);
     setActiveWinnerModal(null);
@@ -571,7 +541,6 @@ export default function App() {
               lockedWinnerId={lockedWinnerId}
               raceDurationSeconds={settings.raceDurationSeconds}
               resetVersion={resetVersion}
-              countdownText={countdownText}
               onSlowMoStart={handleSlowMoStart}
               onWinnerCrossed={handleWinnerCrossed}
               onElapsedChange={setElapsedSeconds}

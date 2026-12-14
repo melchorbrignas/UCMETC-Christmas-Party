@@ -9,7 +9,6 @@ interface RaceTrackCanvasProps {
   lockedWinnerId: string | null;
   raceDurationSeconds: number;
   resetVersion: number;
-  countdownText: string | null;
   onSlowMoStart: () => void;
   onWinnerCrossed: (winner: Participant) => void;
   onElapsedChange?: (seconds: number) => void;
@@ -84,13 +83,19 @@ export function RaceTrackCanvas({
   lockedWinnerId,
   raceDurationSeconds,
   resetVersion,
-  countdownText,
   onSlowMoStart,
   onWinnerCrossed,
   onElapsedChange,
 }: RaceTrackCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const spectatorsRef = useRef<Spectator[]>(createSpectators(180));
+  const arenaLogoRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    const img = new Image();
+    img.src = '/assets/aistudio/UC_LOGO_c23bcfcc.png';
+    arenaLogoRef.current = img;
+  }, []);
 
   // Mutable simulation state held in refs for 60fps animation without React re-render overhead
   const simRef = useRef<{
@@ -470,20 +475,56 @@ export function RaceTrackCanvas({
       const standY = stadiumTopH * 0.34;
       const standH = stadiumTopH - standY;
 
-      // ABELLA GYM Arena Marquee Sign centered above grandstands
+      // ABELLA GYM Arena Marquee Sign with UC Arena Logo centered above grandstands
       ctx.save();
+      const signW = 340;
+      const signH = 50;
+      const signX = WORLD_WIDTH / 2 - signW / 2;
+      const signY = Math.max(8, standY - signH - 6);
+
       ctx.fillStyle = '#0F172A';
       ctx.beginPath();
-      ctx.roundRect(WORLD_WIDTH / 2 - 155, Math.max(8, standY - 38), 310, 32, 4);
+      ctx.roundRect(signX, signY, signW, signH, 6);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
       ctx.lineWidth = 2;
       ctx.stroke();
+
+      // White emblem plaque for University of Cebu Arena Logo
+      const logoImg = arenaLogoRef.current;
+      const hasLogo = Boolean(logoImg && logoImg.complete && logoImg.naturalWidth > 0);
+      if (hasLogo && logoImg) {
+        const boxX = signX + 8;
+        const boxY = signY + 6;
+        const boxW = 68;
+        const boxH = signH - 12;
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 4);
+        ctx.fill();
+
+        const pad = 4;
+        const availW = boxW - pad * 2;
+        const availH = boxH - pad * 2;
+        const fitScale = Math.min(availW / logoImg.naturalWidth, availH / logoImg.naturalHeight);
+        const drawW = logoImg.naturalWidth * fitScale;
+        const drawH = logoImg.naturalHeight * fitScale;
+        ctx.drawImage(
+          logoImg,
+          boxX + (boxW - drawW) / 2,
+          boxY + (boxH - drawH) / 2,
+          drawW,
+          drawH
+        );
+      }
+
+      const textCenterX = hasLogo ? signX + 82 + (signW - 88) / 2 : WORLD_WIDTH / 2;
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '800 20px "Barlow Condensed", sans-serif';
+      ctx.font = '800 24px "Barlow Condensed", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('ABELLA GYM', WORLD_WIDTH / 2, Math.max(8, standY - 38) + 16);
+      ctx.fillText('ABELLA GYM', textCenterX, signY + signH / 2 + 1);
       ctx.restore();
 
       ctx.fillStyle = '#162036';
@@ -756,7 +797,7 @@ export function RaceTrackCanvas({
         const isWinner = r.participant.id === winnerId;
 
         const pose: 'ready' | 'running' | 'celebrating' =
-          status === 'IDLE' || status === 'COUNTDOWN'
+          status === 'IDLE'
             ? 'ready'
             : r.celebrating || (isFinished && isWinner)
             ? 'celebrating'
@@ -886,24 +927,6 @@ export function RaceTrackCanvas({
           viewW / 2,
           viewH / 2 + 18
         );
-        ctx.restore();
-      }
-
-      // Dramatic Countdown Overlay (3, 2, 1, GO!)
-      if (countdownText) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(7, 11, 20, 0.42)';
-        ctx.fillRect(0, 0, viewW, viewH);
-
-        const isGo = countdownText === 'GO!';
-        ctx.fillStyle = isGo ? '#10B981' : '#F59E0B';
-        ctx.font = `800 ${Math.min(180, viewH * 0.34)}px "Barlow Condensed", sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-        ctx.shadowBlur = 24;
-        ctx.fillText(countdownText, viewW / 2, viewH / 2);
         ctx.restore();
       }
 

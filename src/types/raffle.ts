@@ -37,7 +37,6 @@ export interface RaffleSettings {
 
 export type RaceStatus =
   | 'IDLE'
-  | 'COUNTDOWN'
   | 'RACING'
   | 'PAUSED'
   | 'FINISHED';
